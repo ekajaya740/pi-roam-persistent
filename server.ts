@@ -3,36 +3,16 @@
 import { defineFacet, invalid, type SessionId, until } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import { ObjectiveKind, RoleKind } from "./contract.ts";
-import { minuteCap, type RoleSpec, roundCap, roundPrompt } from "./engine.ts";
+import { readEnabledRoles } from "./catalog.ts";
+import { ObjectiveKind } from "./contract.ts";
+import { minuteCap, roundCap, roundPrompt } from "./engine.ts";
 import { persistentPlugin } from "./plugin.ts";
-import {
-	Cwd,
-	MaxMinutes,
-	MaxRounds,
-	Objective,
-	RoleInstructions,
-	RoleLabel,
-	RoleModel,
-	RoleTools,
-	Session,
-	Verify,
-} from "./state.ts";
-import {
-	type EngineRow,
-	EngineStore,
-	emptyRole,
-	emptyRow,
-	type RoleRow,
-	RoleStore,
-	serveRoleStore,
-	serveStore,
-} from "./store.ts";
+import { Cwd, MaxMinutes, MaxRounds, Objective, Session, Verify } from "./state.ts";
+import { type EngineRow, EngineStore, emptyRow, serveStore } from "./store.ts";
 import { serveTicker } from "./ticker.ts";
 
 export default defineFacet((host) => {
 	serveStore(host);
-	serveRoleStore(host);
 	serveTicker(host);
 	thingServer(host, ObjectiveKind, {
 		values: [Objective, Session, MaxRounds, MaxMinutes, Verify, Cwd],
@@ -55,15 +35,8 @@ export default defineFacet((host) => {
 
 			const send = async (row: EngineRow, round: number, ctx: Parameters<typeof store.save>[1]) =>
 				runtime.value.host.root(async (root) => {
-					const roleRows = await (await root.get(RoleStore, {})).rows({}, root);
-					const roles: RoleSpec[] = roleRows
-						.filter((role) => role.label !== "")
-						.map((role) => ({
-							name: role.label,
-							instructions: role.instructions,
-							tools: role.tools,
-							model: role.model,
-						}));
+					// The catalog is a file the role plugin rewrites; each round reads it as it stands.
+					const roles = readEnabledRoles();
 					await (await root.get(SessionControl, { session: row.session as unknown as SessionId })).send(
 						{
 							text: roundPrompt(row, round, roles),
@@ -200,64 +173,6 @@ export default defineFacet((host) => {
 						await store.save({ row: { ...row, status: "stopped", pauseReason: "user" } }, ctx);
 						await halt(row, ctx);
 					}
-					return null;
-				},
-			};
-		},
-	});
-	thingServer(host, RoleKind, {
-		values: [RoleLabel, RoleInstructions, RoleTools, RoleModel],
-		making: async ({ thing }, ctx) => {
-			await (await ctx.get(RoleStore, {})).save({ row: emptyRole(thing) }, ctx);
-		},
-		made: async () => {},
-		deleted: async (thing, ctx) => {
-			await (await ctx.get(RoleStore, {})).remove({ id: thing }, ctx);
-		},
-		implement: ({ thing, self }) => {
-			const store = self.get(RoleStore, {});
-			const label = RoleLabel.at(self, thing);
-			const instructions = RoleInstructions.at(self, thing);
-			const tools = RoleTools.at(self, thing);
-			const model = RoleModel.at(self, thing);
-			const current = async (ctx: Parameters<typeof store.save>[1]): Promise<RoleRow> => {
-				const [row] = await store.one({ id: thing }, ctx);
-				return (
-					row ?? {
-						...emptyRole(thing),
-						label: await until(label.value, () => true, ctx),
-						instructions: await until(instructions.value, () => true, ctx),
-						tools: await until(tools.value, () => true, ctx),
-						model: await until(model.value, () => true, ctx),
-					}
-				);
-			};
-			return {
-				label: () => label.value,
-				instructions: () => instructions.value,
-				tools: () => tools.value,
-				model: () => model.value,
-				configure: async (
-					{ label: nextLabel, instructions: nextInstructions, tools: nextTools, model: nextModel },
-					ctx,
-				) => {
-					const row = await current(ctx);
-					if (nextLabel !== undefined) await label.update(() => nextLabel, ctx);
-					if (nextInstructions !== undefined) await instructions.update(() => nextInstructions, ctx);
-					if (nextTools !== undefined) await tools.update(() => nextTools, ctx);
-					if (nextModel !== undefined) await model.update(() => nextModel, ctx);
-					await store.save(
-						{
-							row: {
-								...row,
-								label: nextLabel ?? row.label,
-								instructions: nextInstructions ?? row.instructions,
-								tools: nextTools ?? row.tools,
-								model: nextModel ?? row.model,
-							},
-						},
-						ctx,
-					);
 					return null;
 				},
 			};

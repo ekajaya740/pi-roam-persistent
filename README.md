@@ -67,13 +67,29 @@ Installed as `ekajaya.persistent`; values live in the store, so the kind's short
 ## Roles (subagent presets)
 
 Pi Roam already has subagents: the main agent calls `pi__subagents__tools__spawn`, `send`, `list` and `stop` (main
-conversation only; subagents reach each other through `send`). What it lacks is named presets. A **Role** in this
-plugin is one: a name, instructions, a comma-separated tool allowlist (empty = `read, grep, glob`), and a model (empty =
-inherit). Every round prompt lists each configured role with its exact `spawn` call, so the lead can dispatch
-read-only specialists for inspection and a second opinion while it keeps every edit and command.
+conversation only; subagents reach each other through `send`). What it lacks is named presets.
+
+Roles are files, owned by the role plugin: a Markdown file under `~/.config/pi/roles` with `format`, `name`,
+`description`, `tools` and `model` in its frontmatter and the instructions as its body, resolved into
+`~/.config/pi/roles.catalog.json`. This plugin only reads that artifact, on every round; it does not import the role
+plugin. Each enabled role is listed in the round prompt with its exact `spawn` call, so the lead can dispatch a
+read-only specialist for inspection and a second opinion while it keeps every edit and command. A missing, malformed
+or newer-format artifact means no roles, and the round runs anyway; `PI_ROAM_ROLES_CATALOG` names another artifact in
+tests.
 
 Roles are advisory: the model chooses whether to spawn, and the plugin cannot force a tool allowlist. For a hard
 read-only guarantee, give the role only read tools and review the subagent's transcript.
+
+### Upgrading from 0.1.0
+
+0.1.0 kept roles in its own store. 0.2.0 removes the Role kind; the old table stays behind in `store.sqlite`. Export
+its rows to role files once, with the old version still installed or after updating:
+
+```sh
+npm run export:roles   # ~/.config/pi/roles/<name>.md; never overwrites a file already there
+```
+
+`--store <store.sqlite>` and `--out <folder>` name other paths, `--pi <name>` another Pi (default `default`).
 
 ## What this scaffold does not do yet
 

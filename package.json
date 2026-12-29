@@ -1,6 +1,6 @@
 {
 	"name": "ekajaya-persistent",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "One objective across bounded rounds: continuation, wall clock, and an operator verification gate",
 	"keywords": [
 		"pi-roam-plugin"
@@ -25,6 +25,7 @@
 	"scripts": {
 		"format": "biome check --write .",
 		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"export:roles": "node --disable-warning=ExperimentalWarning export-roles.ts",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
 	}
 }

@@ -43,11 +43,11 @@ export function minuteCap(maxMinutes: number): number {
 	return Math.min(maxMinutes, 240);
 }
 
-/** A role a round may spawn as a read-only subagent. */
+/** A role a round may spawn as a read-only subagent, read from the role catalog. */
 export interface RoleSpec {
 	name: string;
 	instructions: string;
-	tools: string;
+	readonly tools: readonly string[];
 	model: string;
 }
 
@@ -65,13 +65,12 @@ export function roundPrompt(row: EngineRow, round: number, roles: readonly RoleS
 		lines.push("");
 		lines.push("Roles you may spawn as read-only subagents for inspection, review, or a second opinion:");
 		for (const role of roles) {
-			const tools = role.tools.trim() === "" ? "read, grep, glob" : role.tools.trim();
+			const tools = role.tools.length === 0 ? ["read", "grep", "glob"] : role.tools;
 			const model = role.model.trim() === "" ? "inherit" : role.model.trim();
 			lines.push(`- ${role.name}: ${role.instructions}`);
 			lines.push(
 				`  spawn: pi__subagents__tools__spawn({ name: "${role.name}", task: "<task>", tools: [${tools
-					.split(",")
-					.map((tool) => `"${tool.trim()}"`)
+					.map((tool) => `"${tool}"`)
 					.join(", ")}], model: "${model}" })`,
 			);
 		}

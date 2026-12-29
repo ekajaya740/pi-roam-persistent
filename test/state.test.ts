@@ -144,7 +144,7 @@ test("the prompt names the round, the cap and the markers", () => {
 
 test("roles are offered as subagent presets in the round prompt", () => {
 	const text = roundPrompt(row(), 2, [
-		{ name: "reviewer", instructions: "Check the diff for regressions.", tools: "read, grep", model: "" },
+		{ name: "reviewer", instructions: "Check the diff for regressions.", tools: ["read", "grep"], model: "" },
 	]);
 	assert.match(text, /reviewer: Check the diff for regressions\./);
 	assert.match(

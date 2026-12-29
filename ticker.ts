@@ -4,9 +4,10 @@
 import type { Context, FacetHost, PiRoamPrincipal, SessionId } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import { afterSendFailure, afterVerify, decide, type RoleSpec, resetInterrupted } from "./engine.ts";
+import { readEnabledRoles } from "./catalog.ts";
+import { afterSendFailure, afterVerify, decide, resetInterrupted } from "./engine.ts";
 import { persistentPlugin } from "./plugin.ts";
-import { EngineStore, RoleStore, Ticker } from "./store.ts";
+import { EngineStore, Ticker } from "./store.ts";
 import { runVerify } from "./verify.ts";
 
 const TICK_MS = 15_000;
@@ -45,17 +46,10 @@ export function serveTicker(host: FacetHost<PiRoamPrincipal>): void {
 
 /** One pass: interrupt anything left running, then step every running objective. */
 async function pass(host: ServerRuntime["host"], ctx: Context, first: boolean): Promise<void> {
+	// The catalog is a file the role plugin rewrites; each pass reads it as it stands, so a round sees the newest roles.
+	const roles = readEnabledRoles();
 	await host.root(async (root) => {
 		const store = await root.get(EngineStore, {});
-		const roleRows = await (await root.get(RoleStore, {})).rows({}, root);
-		const roles: RoleSpec[] = roleRows
-			.filter((role) => role.label !== "")
-			.map((role) => ({
-				name: role.label,
-				instructions: role.instructions,
-				tools: role.tools,
-				model: role.model,
-			}));
 		for (const row of await store.rows({}, root)) {
 			if (first) {
 				const reset = resetInterrupted(row);

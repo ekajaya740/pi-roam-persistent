@@ -17,45 +17,6 @@ export const ObjectiveConfig = obj({
 	cwd: opt(str()),
 });
 
-/** A role's one view (`ekajaya.persistent.role`). */
-export const RoleView = persistentPlugin.view("role");
-
-/** What a role Configure changes. */
-export const RoleConfig = obj({
-	label: opt(str()),
-	instructions: opt(str()),
-	tools: opt(str()),
-	model: opt(str()),
-});
-
-/** A reusable subagent preset: the lead spawns it read-only, named by the role. */
-export const RoleKind = persistentPlugin.thing("role", {
-	version: 1,
-	make: { atLeast: editor },
-	state: {
-		label: str(),
-		instructions: str(),
-		tools: str(),
-		model: str(),
-	},
-	methods: {
-		/** Sets the fields given, leaving the others as they are. */
-		configure: method(RoleConfig),
-	},
-	ticks: {
-		read: {
-			label: messages.message("tickRead"),
-			gives: ["label", "instructions", "tools", "model"],
-			atLeast: viewer,
-		},
-		write: {
-			label: messages.message("tickWrite"),
-			gives: ["read", "configure"],
-			atLeast: participant,
-		},
-	},
-});
-
 /** One objective and its controls. Start, Resume and Stop act on the run state in the store. */
 export const ObjectiveKind = persistentPlugin.thing("objective", {
 	version: 1,

@@ -10,7 +10,7 @@ import {
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
-import { ObjectiveKind, ObjectiveView, RoleKind, RoleView } from "./contract.ts";
+import { ObjectiveKind, ObjectiveView } from "./contract.ts";
 import { messages } from "./messages.ts";
 
 export default defineFacet((_host, self) => {
@@ -27,84 +27,8 @@ export default defineFacet((_host, self) => {
 			},
 		],
 	});
-	thingPage(self, RoleKind, {
-		title: messages.message("roleTitle"),
-		icon: AddIcon,
-		views: [
-			{
-				id: RoleView,
-				title: messages.message("roleView"),
-				area: "main",
-				component: RoleScreen,
-				read: ["label", "instructions", "tools", "model"],
-			},
-		],
-	});
 	self.contribute(Translations, messages.translations);
 });
-
-/** One role: the fields an editor sets. */
-function RoleScreen({ held }: ThingViewProps<typeof RoleKind, ["label", "instructions", "tools", "model"]>) {
-	const data = held.data;
-	const write = held.can.write;
-	const action = useAction(held);
-	const { t } = useMessages(messages);
-	const [label, setLabel] = useState(data.label);
-	const [instructions, setInstructions] = useState(data.instructions);
-	const [tools, setTools] = useState(data.tools);
-	const [model, setModel] = useState(data.model);
-	const disabled = write === undefined;
-	return (
-		<Stack gap="small">
-			<label>
-				<Text>{t("roleName")}</Text>
-				<input
-					data-role-name
-					value={label}
-					disabled={disabled}
-					onChange={(event) => setLabel(event.target.value)}
-				/>
-			</label>
-			<label>
-				<Text>{t("roleInstructions")}</Text>
-				<textarea
-					data-role-instructions
-					value={instructions}
-					disabled={disabled}
-					onChange={(event) => setInstructions(event.target.value)}
-				/>
-			</label>
-			<label>
-				<Text>{t("roleTools")}</Text>
-				<input
-					data-role-tools
-					value={tools}
-					disabled={disabled}
-					onChange={(event) => setTools(event.target.value)}
-				/>
-			</label>
-			<label>
-				<Text>{t("roleModel")}</Text>
-				<input
-					data-role-model
-					value={model}
-					disabled={disabled}
-					onChange={(event) => setModel(event.target.value)}
-				/>
-			</label>
-			{write !== undefined && (
-				<Button
-					data-role-save
-					pending={action.pending}
-					onClick={() => action.run((ctx) => write.configure({ label, instructions, tools, model }, ctx))}
-				>
-					{t("save")}
-				</Button>
-			)}
-			<ErrorLine text={action.error} />
-		</Stack>
-	);
-}
 
 /** One objective: the fields an editor sets, and the four run controls. */
 function ObjectiveScreen({
