@@ -1,0 +1,85 @@
+# Persistent
+
+A persistent objective for Pi Roam: one concrete goal, repeated rounds in a session, a round and wall-clock budget, and
+an operator-only verification command before a run may finish.
+
+Designed from two references, rebuilt on Pi Roam's own surface (a kind, a store, `SessionControl.answer`/`send`, and a
+timer — no OMP hook, no external engine):
+
+- [`MiaAI-Lab/omp-persistent-mode`](https://github.com/MiaAI-Lab/omp-persistent-mode) (MIT): bounded rounds, budget
+  stops, the operator verification gate, restart safety, and read-only specialist roles.
+- [*Building Persistent Agents*](https://www.langchain.com/blog/building-persistent-agents), LangChain (Runkle,
+  Moreira, Chase, Drezner; 8 December 2026): the four pillars — goal-oriented, always-on, improves over time,
+  multiplayer and multi-surface — and the rule that a goal needs a measurable check.
+
+See [`CREDITS.md`](CREDITS.md) for full attribution, licenses, and the mapping from the article's pillars to what this
+plugin does and does not implement.
+
+## How it runs
+
+```mermaid
+flowchart TD
+    S["Start"] --> R1["Round 1 sent to the session"]
+    R1 --> T["Agent works, tools and all"]
+    T --> A{"New final answer?"}
+    A -->|no| W["Wait 15 s"]
+    W --> A
+    A -->|yes| D{"[persistent:done]?"}
+    D -->|no| B{"Round cap reached?"}
+    B -->|no| RN["Round n+1 sent"]
+    RN --> T
+    B -->|yes| P["Paused: round-limit"]
+    D -->|yes| V{"Verify command set?"}
+    V -->|no| OK["Done"]
+    V -->|yes| X{"Exit 0?"}
+    X -->|yes| OK
+    X -->|no| PF["Paused: verify-failed"]
+```
+
+- One tick every 15 s reads the newest final answer through `SessionControl.answer`; `state: working` means wait.
+- The run stops itself at the round cap, wall-clock deadline, or after three failed sends. Pause, Stop and a
+  time-limit pause also halt the round already in flight (`SessionControl.stop`), so the agent stops editing at once.
+- A running row is paused (`restarted`) on the first tick after Pi Roam starts, so nothing resumes silently.
+- The prompt asks the agent to end with `[persistent:done]` and the evidence, or `[persistent:stop]` and the reason.
+- `verify` runs with `sh -c` in `cwd`, 30 s timeout, clamped to the run's remaining time. Non-zero pauses the run and
+  keeps the output tail in the row.
+
+## Install
+
+```sh
+npm install --ignore-scripts
+npm run check
+pi-roam plugin install . --yes   # adds it as a plugin source and rolls it out
+pi-roam apply                    # after later edits
+```
+
+Installed as `ekajaya.persistent`; values live in the store, so the kind's short names are kebab case (`goal`, `rounds`,
+`minutes`) — a value named like the kind itself is the same served name and fails as "served twice".
+
+## Use
+
+1. Make an **Objective**, set the goal, the target session id, budgets, and optionally a verification command and its
+   directory. Save.
+2. **Start** sends round one.
+3. Watch the session transcript; the timer sends each next round when the previous one ends with a new final answer.
+4. **Pause** stops automatic rounds; **Resume** starts the next round with a fresh clock; **Stop** ends the run.
+
+## Roles (subagent presets)
+
+Pi Roam already has subagents: the main agent calls `pi__subagents__tools__spawn`, `send`, `list` and `stop` (main
+conversation only; subagents reach each other through `send`). What it lacks is named presets. A **Role** in this
+plugin is one: a name, instructions, a comma-separated tool allowlist (empty = `read, grep, glob`), and a model (empty =
+inherit). Every round prompt lists each configured role with its exact `spawn` call, so the lead can dispatch
+read-only specialists for inspection and a second opinion while it keeps every edit and command.
+
+Roles are advisory: the model chooses whether to spawn, and the plugin cannot force a tool allowlist. For a hard
+read-only guarantee, give the role only read tools and review the subagent's transcript.
+
+## What this scaffold does not do yet
+
+- No parallel read-only specialists or independent reviewer (the reference's `persistent_team`).
+- No model-facing tools: completion and blocking are markers in the answer, not `persistent_finish` calls.
+- No interruptible wait tool; a round that waits holds the timer's answer check until it ends.
+- No UI for status or round: read them from the store row or the transcript.
+- Verification is configured per objective by an editor; in Pi Roam no model tool can call Configure, which is the
+  operator-only property the reference enforces with its slash command.

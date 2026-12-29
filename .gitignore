@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+*.log
+
+# Pi Roam's build output at the root (esbuild), regenerated on apply: never sources.
+/*.js
