@@ -64,6 +64,16 @@ Installed as `ekajaya.persistent`; values live in the store, so the kind's short
 3. Watch the session transcript; the timer sends each next round when the previous one ends with a new final answer.
 4. **Pause** stops automatic rounds; **Resume** starts the next round with a fresh clock; **Stop** ends the run.
 
+## Control (for other plugins)
+
+`PersistentControl` (`ekajaya.persistent.control`, remote, server only; exported from `ekajaya-persistent/contract`)
+lets another plugin's server facet open and watch a run:
+
+- `open({ workspace, name, objective, session, maxRounds, maxMinutes, verify, cwd })`: makes an objective named `name`
+  in `workspace`, writes its fields, starts round one on `session`, answers `{ objective }` (the thing id).
+- `status({ objective })`: the engine row's `status`, `round`, `pauseReason`, `lastError`, `startedAt`, `deadlineAt`.
+- `stop({ objective })`: ends the run and stops the round in flight; safe when it isn't running.
+
 ## Board feed
 
 `GET /x/ekajaya.persistent/board` answers this plugin's objectives as a board feed (version 1) for `ekajaya.kanban`

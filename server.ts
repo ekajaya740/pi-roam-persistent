@@ -6,6 +6,7 @@ import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { serveBoard } from "./board.ts";
 import { readEnabledRoles } from "./catalog.ts";
 import { ObjectiveKind } from "./contract.ts";
+import { serveControl } from "./control.ts";
 import { minuteCap, roundCap, roundPrompt } from "./engine.ts";
 import { persistentPlugin } from "./plugin.ts";
 import { Cwd, MaxMinutes, MaxRounds, Objective, Session, Verify } from "./state.ts";
@@ -16,6 +17,7 @@ export default defineFacet((host) => {
 	serveStore(host);
 	serveTicker(host);
 	serveBoard(host);
+	serveControl(host);
 	thingServer(host, ObjectiveKind, {
 		values: [Objective, Session, MaxRounds, MaxMinutes, Verify, Cwd],
 		making: async ({ thing }, ctx) => {
