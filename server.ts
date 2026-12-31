@@ -3,6 +3,7 @@
 import { defineFacet, invalid, type SessionId, until } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
+import { serveBoard } from "./board.ts";
 import { readEnabledRoles } from "./catalog.ts";
 import { ObjectiveKind } from "./contract.ts";
 import { minuteCap, roundCap, roundPrompt } from "./engine.ts";
@@ -14,6 +15,7 @@ import { serveTicker } from "./ticker.ts";
 export default defineFacet((host) => {
 	serveStore(host);
 	serveTicker(host);
+	serveBoard(host);
 	thingServer(host, ObjectiveKind, {
 		values: [Objective, Session, MaxRounds, MaxMinutes, Verify, Cwd],
 		making: async ({ thing }, ctx) => {

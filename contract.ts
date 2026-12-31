@@ -7,6 +7,9 @@ import { persistentPlugin } from "./plugin.ts";
 /** An objective's one view (`ekajaya.persistent.objective`). */
 export const ObjectiveView = persistentPlugin.view("objective");
 
+/** Where the plugin serves its board feed (`/x/ekajaya.persistent/board`), for `ekajaya.kanban` or any reader. */
+export const BOARD_PATH = persistentPlugin.route("board");
+
 /** What Configure changes. */
 export const ObjectiveConfig = obj({
 	objective: opt(str()),

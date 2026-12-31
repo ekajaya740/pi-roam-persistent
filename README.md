@@ -64,6 +64,16 @@ Installed as `ekajaya.persistent`; values live in the store, so the kind's short
 3. Watch the session transcript; the timer sends each next round when the previous one ends with a new final answer.
 4. **Pause** stops automatic rounds; **Resume** starts the next round with a fresh clock; **Stop** ends the run.
 
+## Board feed
+
+`GET /x/ekajaya.persistent/board` answers this plugin's objectives as a board feed (version 1) for `ekajaya.kanban`
+or any other reader: one column per run status (Running, Paused, Idle, Done, Stopped), one card per objective with its
+thing name, goal's first line, round, deadline, pause reason, failed-send count and verification output tail. A signed-in
+reader only; the plugin never imports the kanban plugin, and the contract is the JSON alone (see its `board.ts`).
+
+A card's `open` names the objective's target session as the workspace to open it from; a thing shows from a workspace
+when it was made there or above it in the path.
+
 ## Roles (subagent presets)
 
 Pi Roam already has subagents: the main agent calls `pi__subagents__tools__spawn`, `send`, `list` and `stop` (main
@@ -96,6 +106,7 @@ npm run export:roles   # ~/.config/pi/roles/<name>.md; never overwrites a file a
 - No parallel read-only specialists or independent reviewer (the reference's `persistent_team`).
 - No model-facing tools: completion and blocking are markers in the answer, not `persistent_finish` calls.
 - No interruptible wait tool; a round that waits holds the timer's answer check until it ends.
-- No UI for status or round: read them from the store row or the transcript.
+- No UI for status or round of its own: read them from the store row, the transcript, or the board feed (`GET
+  /x/ekajaya.persistent/board`) in `ekajaya.kanban`.
 - Verification is configured per objective by an editor; in Pi Roam no model tool can call Configure, which is the
   operator-only property the reference enforces with its slash command.
