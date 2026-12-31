@@ -18,6 +18,9 @@ import { type EngineRow, EngineStore } from "./store.ts";
 /** How a column or a card reads at a glance (the kanban rendering's tones). */
 export type Tone = "neutral" | "info" | "ok" | "warn" | "err" | "muted";
 
+/** The unified work state a card reads as on the kanban board. */
+export type CardState = "working" | "scheduled" | "paused" | "idle" | "done" | "stopped";
+
 /** One card of the board feed. */
 export type BoardCard = {
 	readonly id: string;
@@ -27,6 +30,7 @@ export type BoardCard = {
 	readonly badges?: readonly string[];
 	readonly details?: readonly { readonly label: string; readonly value: string }[];
 	readonly tone?: Tone;
+	readonly state: CardState;
 	readonly open?: { readonly workspace: string; readonly thing?: string };
 };
 
@@ -96,6 +100,21 @@ function toneOf(row: EngineRow): Tone {
 	return "neutral";
 }
 
+function stateOf(row: EngineRow): CardState {
+	switch (row.status) {
+		case "running":
+			return "working";
+		case "paused":
+			return "paused";
+		case "done":
+			return "done";
+		case "stopped":
+			return "stopped";
+		default:
+			return "idle";
+	}
+}
+
 /** One objective's card: its name (the goal's first line without one), round, deadline, pause reason and error tail. */
 export function cardOf(row: EngineRow, name: string | undefined, now: number): BoardCard {
 	const goal = row.objective.trim();
@@ -124,6 +143,7 @@ export function cardOf(row: EngineRow, name: string | undefined, now: number): B
 		...(badges.length === 0 ? {} : { badges }),
 		...(details.length === 0 ? {} : { details }),
 		...(row.status === "idle" ? {} : { tone: toneOf(row) }),
+		state: stateOf(row),
 		...(open === undefined ? {} : { open }),
 	};
 }
