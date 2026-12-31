@@ -83,7 +83,12 @@ async function pass(host: ServerRuntime["host"], ctx: Context, first: boolean): 
 					}
 				}
 				await store.save({ row: decision.row }, root);
-				if (decision.step.kind === "pause") await control.stop({}, root);
+				if (decision.step.kind === "pause") {
+					// An idle session (no answer, no worker) may refuse the stop; the pause is saved either way.
+					await control.stop({}, root).catch((error: unknown) => {
+						console.error("ekajaya.persistent: could not stop the session of a paused run", error);
+					});
+				}
 			} catch (error) {
 				await store.save({ row: afterSendFailure(row, String(error)) }, root);
 			}

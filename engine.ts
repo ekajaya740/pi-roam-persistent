@@ -13,6 +13,8 @@ export const DEFAULT_MINUTES = 30;
 /** The run's own words for "met" and "blocked"; the round prompt asks for them. */
 export const DONE_TOKEN = "[persistent:done]";
 export const STOP_TOKEN = "[persistent:stop]";
+/** How long a round may sit unanswered in an idle session before the run pauses as failed. */
+export const NO_ANSWER_MS = 120_000;
 
 export type Status = "idle" | "running" | "paused" | "done" | "stopped";
 
@@ -123,10 +125,28 @@ export function decide(
 		return { row, step: { kind: "none" } };
 	}
 	const newest = answer.answers.at(-1);
-	if (newest === undefined) return { row, step: { kind: "none" } };
 	// Only an answer to this plugin's own round counts: a stale answer, or a person's, is not round completion.
-	if (newest.author?.kind !== "plugin" || newest.author.plugin !== PLUGIN_NAME) return { row, step: { kind: "none" } };
-	if (newest.at <= row.lastSeenAt) return { row, step: { kind: "none" } };
+	const answered =
+		newest !== undefined &&
+		newest.author?.kind === "plugin" &&
+		newest.author.plugin === PLUGIN_NAME &&
+		newest.at > row.lastSeenAt;
+	if (!answered) {
+		// The session is idle but has not answered the round sent at lastSentAt: past the grace, the agent run
+		// probably ended without words (a model error, a crash). Pause instead of waiting forever.
+		if (now - row.lastSentAt >= NO_ANSWER_MS) {
+			return {
+				row: {
+					...row,
+					status: "paused",
+					pauseReason: "no-answer",
+					lastError: "the session ended its round without an answer (the agent run may have failed)",
+				},
+				step: { kind: "pause", reason: "no-answer" },
+			};
+		}
+		return { row, step: { kind: "none" } };
+	}
 
 	const seen: EngineRow = { ...row, lastSeenAt: newest.at };
 	if (newest.text.includes(DONE_TOKEN)) {

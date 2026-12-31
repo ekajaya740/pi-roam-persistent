@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ControlAnswer } from "@earendil-works/pi-roam/v1/sessions";
-import { afterVerify, DONE_TOKEN, decide, resetInterrupted, roundPrompt, STOP_TOKEN, startRun } from "../engine.ts";
+import {
+	afterVerify,
+	DONE_TOKEN,
+	decide,
+	NO_ANSWER_MS,
+	resetInterrupted,
+	roundPrompt,
+	STOP_TOKEN,
+	startRun,
+} from "../engine.ts";
 import { type EngineRow, emptyRow } from "../store.ts";
 
 const T0 = 1_000_000;
@@ -13,6 +22,7 @@ function row(overrides: Partial<EngineRow> = {}): EngineRow {
 		session: "session-1",
 		maxRounds: 4,
 		maxMinutes: 10,
+		lastSentAt: T0,
 		...overrides,
 	};
 }
@@ -118,6 +128,16 @@ test("the round cap pauses instead of sending", () => {
 	const decision = decide(running, T0 + 2_000, answer("idle", { text: "still working", at: T0 + 1_500 }));
 	assert.equal(decision.step.kind, "pause");
 	assert.equal(decision.row.pauseReason, "round-limit");
+});
+
+test("an idle session with no answer pauses after the grace", () => {
+	const running = { ...row(), status: "running", round: 1, startedAt: T0, deadlineAt: T0 + 600_000 };
+	const early = decide(running, T0 + 60_000, answer("idle"));
+	assert.equal(early.step.kind, "none");
+	const late = decide(running, T0 + NO_ANSWER_MS, answer("idle"));
+	assert.equal(late.step.kind, "pause");
+	assert.equal(late.row.status, "paused");
+	assert.equal(late.row.pauseReason, "no-answer");
 });
 
 test("the wall clock pauses even a working session", () => {
