@@ -1,6 +1,6 @@
 {
 	"name": "ekajaya-persistent",
-	"version": "0.5.2",
+	"version": "0.5.3",
 	"description": "One objective across bounded rounds: continuation, wall clock, and an operator verification gate",
 	"keywords": [
 		"pi-roam-plugin"

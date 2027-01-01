@@ -7,7 +7,7 @@ import {
 	InputRow,
 	RowHeading,
 	RowList,
-	TaskAltIcon,
+	StepsIcon,
 	type ThingViewProps,
 	thingPage,
 	useAction,
@@ -21,7 +21,7 @@ import { messages } from "./messages.ts";
 export default defineFacet((_host, self) => {
 	thingPage(self, ObjectiveKind, {
 		title: messages.message("kindTitle"),
-		icon: TaskAltIcon,
+		icon: StepsIcon,
 		views: [
 			{
 				id: ObjectiveView,
