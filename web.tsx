@@ -1,22 +1,27 @@
-// The objective on the page: its fields for a reader; Save and the run controls for an editor.
-import { Button, Stack, Text } from "@earendil-works/elanor-react";
+// The objective on the page: its brief, session, budgets and verification in the platform's rows; Save and the run
+// controls for an editor.
+import { Button, Field, Stack, TextArea } from "@earendil-works/elanor-react";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import {
-	AddIcon,
 	ErrorLine,
+	InputRow,
+	RowHeading,
+	RowList,
+	TaskAltIcon,
 	type ThingViewProps,
 	thingPage,
 	useAction,
 	useMessages,
+	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ObjectiveKind, ObjectiveView } from "./contract.ts";
 import { messages } from "./messages.ts";
 
 export default defineFacet((_host, self) => {
 	thingPage(self, ObjectiveKind, {
 		title: messages.message("kindTitle"),
-		icon: AddIcon,
+		icon: TaskAltIcon,
 		views: [
 			{
 				id: ObjectiveView,
@@ -30,7 +35,31 @@ export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 });
 
-/** One objective: the fields an editor sets, and the four run controls. */
+/** Test and probe hooks a row carries (`data-*`). */
+type Hooks = Readonly<Record<`data-${string}`, string | undefined>>;
+
+/** One line of text: typed in place where editable, shown as a value otherwise. */
+function LineField({
+	label,
+	description,
+	value,
+	onChange,
+	data,
+}: {
+	readonly label: ReactNode;
+	readonly description?: ReactNode;
+	readonly value: string;
+	readonly onChange?: (value: string) => void;
+	readonly data?: Hooks;
+}) {
+	return onChange === undefined ? (
+		<ValueRow data={data} description={description} label={label} value={value === "" ? "—" : value} />
+	) : (
+		<InputRow data={data} description={description} label={label} onChange={onChange} value={value} />
+	);
+}
+
+/** One objective: its fields an editor sets, then the run controls. */
 function ObjectiveScreen({
 	held,
 }: ThingViewProps<typeof ObjectiveKind, ["objective", "session", "maxRounds", "maxMinutes", "verify", "cwd"]>) {
@@ -46,69 +75,46 @@ function ObjectiveScreen({
 	const [cwd, setCwd] = useState(data.cwd);
 	const disabled = write === undefined;
 	return (
-		<Stack gap="small">
-			<label>
-				<Text>{t("objective")}</Text>
-				<textarea
-					data-objective-text
-					value={objective}
-					disabled={disabled}
-					onChange={(event) => setObjective(event.target.value)}
-				/>
-			</label>
-			<label>
-				<Text>{t("session")}</Text>
-				<input
-					data-objective-session
-					value={session}
-					disabled={disabled}
-					onChange={(event) => setSession(event.target.value)}
-				/>
-			</label>
-			<label>
-				<Text>{t("maxRounds")}</Text>
-				<input
-					data-objective-rounds
-					type="number"
-					min={0}
-					value={maxRounds}
-					disabled={disabled}
-					onChange={(event) => setMaxRounds(event.target.value)}
-				/>
-			</label>
-			<label>
-				<Text>{t("maxMinutes")}</Text>
-				<input
-					data-objective-minutes
-					type="number"
-					min={0}
-					value={maxMinutes}
-					disabled={disabled}
-					onChange={(event) => setMaxMinutes(event.target.value)}
-				/>
-			</label>
-			<label>
-				<Text>{t("verify")}</Text>
-				<input
-					data-objective-verify
-					value={verify}
-					disabled={disabled}
-					onChange={(event) => setVerify(event.target.value)}
-				/>
-			</label>
-			<label>
-				<Text>{t("cwd")}</Text>
-				<input
-					data-objective-cwd
-					value={cwd}
-					disabled={disabled}
-					onChange={(event) => setCwd(event.target.value)}
-				/>
-			</label>
+		<Stack gap="medium">
 			{write !== undefined && (
-				<>
+				<Stack direction="row" gap="small" wrap="wrap">
+					<Button
+						data-objective-start
+						hierarchy="primary"
+						pending={action.pending}
+						semantic="positive"
+						onClick={() => action.run((ctx) => write.start(ctx))}
+					>
+						{t("start")}
+					</Button>
+					<Button
+						data-objective-pause
+						hierarchy="secondary"
+						pending={action.pending}
+						onClick={() => action.run((ctx) => write.pause(ctx))}
+					>
+						{t("pause")}
+					</Button>
+					<Button
+						data-objective-resume
+						hierarchy="secondary"
+						pending={action.pending}
+						onClick={() => action.run((ctx) => write.resume(ctx))}
+					>
+						{t("resume")}
+					</Button>
+					<Button
+						data-objective-stop
+						hierarchy="secondary"
+						pending={action.pending}
+						semantic="negative"
+						onClick={() => action.run((ctx) => write.stop(ctx))}
+					>
+						{t("stop")}
+					</Button>
 					<Button
 						data-objective-save
+						hierarchy="secondary"
 						pending={action.pending}
 						onClick={() =>
 							action.run((ctx) =>
@@ -128,36 +134,63 @@ function ObjectiveScreen({
 					>
 						{t("save")}
 					</Button>
-					<Button
-						data-objective-start
-						pending={action.pending}
-						onClick={() => action.run((ctx) => write.start(ctx))}
-					>
-						{t("start")}
-					</Button>
-					<Button
-						data-objective-pause
-						pending={action.pending}
-						onClick={() => action.run((ctx) => write.pause(ctx))}
-					>
-						{t("pause")}
-					</Button>
-					<Button
-						data-objective-resume
-						pending={action.pending}
-						onClick={() => action.run((ctx) => write.resume(ctx))}
-					>
-						{t("resume")}
-					</Button>
-					<Button
-						data-objective-stop
-						pending={action.pending}
-						onClick={() => action.run((ctx) => write.stop(ctx))}
-					>
-						{t("stop")}
-					</Button>
-				</>
+				</Stack>
 			)}
+			<Field.Root>
+				<Field.Label>{t("objective")}</Field.Label>
+				<TextArea
+					data-objective-text
+					disabled={disabled}
+					onChange={(event) => setObjective(event.target.value)}
+					placeholder={t("objectivePlaceholder")}
+					rows={4}
+					value={objective}
+				/>
+				<Field.Description>{t("objectiveHint")}</Field.Description>
+			</Field.Root>
+			<RowList>
+				<LineField
+					data={{ "data-objective-session": "" }}
+					description={t("sessionHint")}
+					label={t("session")}
+					onChange={disabled ? undefined : setSession}
+					value={session}
+				/>
+			</RowList>
+			<RowHeading>{t("budgets")}</RowHeading>
+			<RowList>
+				<LineField
+					data={{ "data-objective-rounds": "" }}
+					description={t("maxRoundsHint")}
+					label={t("maxRounds")}
+					onChange={disabled ? undefined : setMaxRounds}
+					value={maxRounds}
+				/>
+				<LineField
+					data={{ "data-objective-minutes": "" }}
+					description={t("maxMinutesHint")}
+					label={t("maxMinutes")}
+					onChange={disabled ? undefined : setMaxMinutes}
+					value={maxMinutes}
+				/>
+			</RowList>
+			<RowHeading>{t("verification")}</RowHeading>
+			<RowList>
+				<LineField
+					data={{ "data-objective-verify": "" }}
+					description={t("verifyHint")}
+					label={t("verify")}
+					onChange={disabled ? undefined : setVerify}
+					value={verify}
+				/>
+				<LineField
+					data={{ "data-objective-cwd": "" }}
+					description={t("cwdHint")}
+					label={t("cwd")}
+					onChange={disabled ? undefined : setCwd}
+					value={cwd}
+				/>
+			</RowList>
 			<ErrorLine text={action.error} />
 		</Stack>
 	);

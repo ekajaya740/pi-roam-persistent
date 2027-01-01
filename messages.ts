@@ -1,4 +1,4 @@
-// The plugin's texts people read: its kind's and view's titles, its ticks' labels, and its buttons.
+// The plugin's texts people read: its kind's and view's titles, its ticks' labels, its rows' hints and its buttons.
 import { persistentPlugin } from "./plugin.ts";
 
 export const messages = persistentPlugin.messages({
@@ -13,11 +13,20 @@ export const messages = persistentPlugin.messages({
 		resume: "Resume",
 		stop: "Stop",
 		objective: "Objective",
+		objectivePlaceholder: "What the run is for, in one or more lines…",
+		objectiveHint: "What the run is for. Each round's prompt repeats it for the session.",
 		session: "Session",
-		maxRounds: "Max rounds (0 = 10)",
-		maxMinutes: "Max minutes (0 = 30)",
-		verify: "Verification command (empty = none)",
+		sessionHint: "The session the rounds are sent to.",
+		budgets: "Budgets",
+		maxRounds: "Max rounds",
+		maxRoundsHint: "0 uses the default of 10; at most 100.",
+		maxMinutes: "Max minutes",
+		maxMinutesHint: "Wall clock of the run. 0 uses the default of 30; at most 240.",
+		verification: "Verification",
+		verify: "Verification command",
+		verifyHint: "Shell command run when the agent writes [persistent:done]. Exit 0 = done. Empty = none.",
 		cwd: "Verification directory",
+		cwdHint: "Folder the verification command runs in. Empty: the session's folder.",
 	},
 	de: {
 		kindTitle: "Ziel",
@@ -30,10 +39,19 @@ export const messages = persistentPlugin.messages({
 		resume: "Fortsetzen",
 		stop: "Beenden",
 		objective: "Ziel",
+		objectivePlaceholder: "Wofür der Lauf da ist, in einer oder mehr Zeilen…",
+		objectiveHint: "Wofür der Lauf da ist. Jede Runde wiederholt es für die Sitzung.",
 		session: "Sitzung",
-		maxRounds: "Max. Runden (0 = 10)",
-		maxMinutes: "Max. Minuten (0 = 30)",
-		verify: "Prüfbefehl (leer = keiner)",
+		sessionHint: "Die Sitzung, an die die Runden gehen.",
+		budgets: "Budgets",
+		maxRounds: "Max. Runden",
+		maxRoundsHint: "0 nimmt die Vorgabe von 10; höchstens 100.",
+		maxMinutes: "Max. Minuten",
+		maxMinutesHint: "Zeitlimit des Laufs. 0 nimmt die Vorgabe von 30; höchstens 240.",
+		verification: "Prüfung",
+		verify: "Prüfbefehl",
+		verifyHint: "Shell-Befehl, der läuft, wenn der Agent [persistent:done] schreibt. Exit 0 = fertig. Leer = keiner.",
 		cwd: "Prüfverzeichnis",
+		cwdHint: "Ordner, in dem der Prüfbefehl läuft. Leer: der Ordner der Sitzung.",
 	},
 });
