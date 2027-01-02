@@ -1,6 +1,19 @@
 // The persistent objective kind (`ekajaya.persistent.objective`): what the run is for, where it runs, its budgets
 // and the operator's verification command. Each field left out of Configure stays as it is.
-import { editor, int, method, nul, obj, opt, participant, Server, str, viewer } from "@earendil-works/pi-roam/v1";
+import {
+	described,
+	editor,
+	type IdOf,
+	int,
+	method,
+	nul,
+	obj,
+	opt,
+	participant,
+	Server,
+	str,
+	viewer,
+} from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { persistentPlugin } from "./plugin.ts";
 
@@ -10,15 +23,21 @@ export const ObjectiveView = persistentPlugin.view("objective");
 /** Where the plugin serves its board feed (`/x/ekajaya.persistent/board`), for `ekajaya.kanban` or any reader. */
 export const BOARD_PATH = persistentPlugin.route("board");
 
-/** What Configure changes. */
-export const ObjectiveConfig = obj({
-	objective: opt(str()),
-	session: opt(str()),
-	maxRounds: opt(int()),
-	maxMinutes: opt(int()),
-	verify: opt(str()),
-	cwd: opt(str()),
-});
+/** The objective's fields, as Configure and a make's input take them: each field left out stays as it is. */
+export const ObjectiveFields = {
+	objective: opt(described(str(), "What the run is for: repeated in each round's prompt.")),
+	session: opt(described(str(), "The session the rounds are sent to, by id.")),
+	maxRounds: opt(described(int(), "Round cap; 0 uses the default of 10.")),
+	maxMinutes: opt(described(int(), "Wall-clock cap in minutes; 0 uses the default of 30.")),
+	verify: opt(described(str(), "Shell command that must exit 0 before the run may finish; empty: none.")),
+	cwd: opt(described(str(), "Folder the verification command runs in; empty: the session's folder.")),
+};
+
+/** What Configure changes: the fields given replace theirs, the others stay. */
+export const ObjectiveConfig = obj(ObjectiveFields);
+
+/** What a new objective may be made with: its fields; each left out is empty (the budgets 0, their defaults). */
+export const ObjectiveInput = obj(ObjectiveFields);
 
 /** One objective and its controls. Start, Resume and Stop act on the run state in the store. */
 export const ObjectiveKind = persistentPlugin.thing("objective", {
@@ -56,7 +75,13 @@ export const ObjectiveKind = persistentPlugin.thing("objective", {
 			atLeast: participant,
 		},
 	},
+	input: ObjectiveInput,
 });
+
+/** An objective's id (see `ObjectiveKind`). */
+export type ObjectiveId = IdOf<typeof ObjectiveKind>;
+/** An objective's id as a schema (see `ObjectiveKind`). */
+export const ObjectiveId = str<ObjectiveId>();
 
 /**
  * The kernel's door into the engine, for other plugins' server code only (e.g. ekajaya.proactive's dispatch): make and

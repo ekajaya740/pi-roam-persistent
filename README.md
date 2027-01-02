@@ -64,6 +64,34 @@ Installed as `ekajaya.persistent`; values live in the store, so the kind's short
 3. Watch the session transcript; the timer sends each next round when the previous one ends with a new final answer.
 4. **Pause** stops automatic rounds; **Resume** starts the next round with a fresh clock; **Stop** ends the run.
 
+## Agent tools
+
+A session's agents get the objective kind's tools (`worker.ts`, `thingTools` on `ObjectiveKind`), usable from a script
+as `tools.ekajaya__persistent__objective__<verb>(…)`; `api("ekajaya__persistent__objective")` lists them with the
+namespace's instructions:
+
+| Tool | Takes | Answers |
+| --- | --- | --- |
+| `ekajaya__persistent__objective__make` | `workspace?` (default: the session), `name`, and the fields `objective`, `session`, `maxRounds`, `maxMinutes`, `verify`, `cwd` (each optional) | `{ objective }` (its id) |
+| `ekajaya__persistent__objective__configure` | `thing` (the objective's id) and any of the fields; the others stay | `{}` |
+| `ekajaya__persistent__objective__start` | `thing` | `{}` |
+| `ekajaya__persistent__objective__pause` | `thing` | `{}` |
+| `ekajaya__persistent__objective__resume` | `thing` | `{}` |
+| `ekajaya__persistent__objective__stop` | `thing` | `{}` |
+
+The id parameter is `thing`, not `objective`: the kind's short name is also the goal field's name. A make's input seeds
+the objective's fields and its engine row; left out, the fields are empty and the budgets 0 (the defaults, 10 rounds and
+30 minutes). `configure` is the kind's partial method, applied in the store's commit, so two tools changing different
+fields at once keep both.
+
+Gates are unchanged and for people and agents alike: `make` is Editor at the place, and the `write` tick (which gives
+`read`, `configure`, `start`, `pause`, `resume` and `stop`) is Participant. So agents at Editor at a place may make an
+objective there and agents at Participant may configure and run it; at Viewer they only read it. A session's own
+agents are Editors of its session, so they can do all of it in their session or in a workspace where they are Editor or
+above. The verification command is set through the same fields as the rest: whoever may write the objective (a person
+at Participant or above, or a session's agents at Participant or above) may set or clear `verify`. Making as the agents
+leaves them no role of their own on the new objective: their role at its place decides what they may do with it.
+
 ## Control (for other plugins)
 
 `PersistentControl` (`ekajaya.persistent.control`, remote, server only; exported from `ekajaya-persistent/contract`)
@@ -114,9 +142,11 @@ npm run export:roles   # ~/.config/pi/roles/<name>.md; never overwrites a file a
 ## What this scaffold does not do yet
 
 - No parallel read-only specialists or independent reviewer (the reference's `persistent_team`).
-- No model-facing tools: completion and blocking are markers in the answer, not `persistent_finish` calls.
+- No model-facing tools for finishing: completion and blocking are markers in the answer, not `persistent_finish`
+  calls.
 - No interruptible wait tool; a round that waits holds the timer's answer check until it ends.
 - No UI for status or round of its own: read them from the store row, the transcript, or the board feed (`GET
   /x/ekajaya.persistent/board`) in `ekajaya.kanban`.
-- Verification is configured per objective by an editor; in Pi Roam no model tool can call Configure, which is the
-  operator-only property the reference enforces with its slash command.
+- Verification is configured per objective through its fields (`verify`, `cwd`); there is no separate operator-only
+  rung for it: in Pi Roam no model tool can be reserved to people, so whoever may write the objective (a person or
+  agents at Participant and above) sets it.

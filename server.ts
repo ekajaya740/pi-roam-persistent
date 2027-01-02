@@ -20,8 +20,24 @@ export default defineFacet((host) => {
 	serveControl(host);
 	thingServer(host, ObjectiveKind, {
 		values: [Objective, Session, MaxRounds, MaxMinutes, Verify, Cwd],
-		making: async ({ thing }, ctx) => {
-			await (await ctx.get(EngineStore, {})).save({ row: emptyRow(thing) }, ctx);
+		making: async ({ thing, input }, ctx) => {
+			// A new objective starts with the fields given as its input; each left out is empty (the budgets 0, their
+			// defaults). The values and the engine row both carry them, so the page and the first Start agree.
+			const fields = {
+				objective: input.objective ?? "",
+				session: input.session ?? "",
+				maxRounds: input.maxRounds ?? 0,
+				maxMinutes: input.maxMinutes ?? 0,
+				verify: input.verify ?? "",
+				cwd: input.cwd ?? "",
+			};
+			await Objective.start(thing, fields.objective, ctx);
+			await Session.start(thing, fields.session, ctx);
+			await MaxRounds.start(thing, fields.maxRounds, ctx);
+			await MaxMinutes.start(thing, fields.maxMinutes, ctx);
+			await Verify.start(thing, fields.verify, ctx);
+			await Cwd.start(thing, fields.cwd, ctx);
+			await (await ctx.get(EngineStore, {})).save({ row: { ...emptyRow(thing), ...fields } }, ctx);
 		},
 		made: async () => {},
 		deleted: async (thing, ctx) => {
